@@ -17,7 +17,7 @@ import { mountCompareTab, mountLongTab } from './ui/tab2/tab2.js';
 import { mountSpeed } from './ui/speed/speed.js';
 import { speedStart } from './ui/speed/speedSteps.js';
 
-const DEFAULTS = { t1Text: 'TTH', seed: 615, n: 500 };
+const DEFAULTS = { t1Text: 'TTH', seed: 2016, n: 500 };
 
 // ───────── derived computations ─────────
 
@@ -47,10 +47,12 @@ function makeT2Seq(src, params) {
 
 // rev: questions answered so far in Stage 2, in the order they were revealed.
 // sel: a table row the user picked to trace on the Stage 1 trellis (cleared by any step).
-export const initialT1Nav = (qT = 2) => ({ stage: 1, s1: 0, question: null, rev: [], qT, sel: null });
+// qT / qS: the toss and coin (0 = F, 1 = B) question 2 asks about.
+export const initialT1Nav = (qT = 2) => ({ stage: 1, s1: 0, question: null, rev: [], qT, qS: 1, sel: null });
 // "Speeding it up": the selected question and each question's own step (Q2 starts with α filled).
 export const initialSpeedNav = (n, q = 'lik', qT = 2) => ({
   q,
+  qS: 1, // question 2's coin: 0 = F, 1 = B
   k: { lik: speedStart('lik', n), post: speedStart('post', n), vit: speedStart('vit', n) },
   qT: Math.min(qT, n),
 });
@@ -120,10 +122,6 @@ export const actions = {
   },
   setSpeedNav(patch) {
     store.set((s) => ({ speedNav: { ...s.speedNav, ...patch } }));
-  },
-  /** Hand-off from "How HMMs work": open "Speeding it up" on Q1 at its first step. */
-  goSpeed() {
-    store.set((s) => ({ tab: 'speed', speedNav: { ...s.speedNav, q: 'lik', k: { ...s.speedNav.k, lik: 0 } } }));
   },
   /** src: {source:'sim', seed, n} | {source:'typed', tosses} */
   setT2Sequence(src) {

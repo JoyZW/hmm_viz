@@ -54,8 +54,12 @@ export const tab1 = {
   sumLabel: 'Sum',
   coinPathHeader: 'Coin path',
 
+  keysHint: '<kbd>←</kbd> <kbd>→</kbd> or <kbd>Space</kbd> to step',
+  qClickToAnswer: 'Click to answer ▸',
   stage1Start: (nRows, tosses) =>
-    `Each row of the table is one coin path for ${tosses} (${nRows} in all). Its joint probability Pr(q, ${tosses}) multiplies one "transition · emission" factor per toss (toss 1: "start · emission") — one arrow and one node per toss on the trellis. Press Next to fill the first row.`,
+    `A dealer secretly switches between a Fair coin (F) and a Biased coin (B); you only see the tosses. Which coins were used? Each row of the table is one coin path for ${tosses} (${nRows} in all). Its joint probability Pr(q, ${tosses}) multiplies one "transition · emission" factor per toss (toss 1: "start · emission") — one arrow and one node per toss on the trellis.`,
+  firstStepTip: 'Click here to fill in the first coin path',
+  questionsTip: 'Click a question to see how the table answers it',
   stage1RowShort: ({ index, nRows }) =>
     `Row ${index} of ${nRows} is filled, and its coin path is traced on the trellis. Click any filled row to trace it again.`,
   stage1Picked: (path) => `Coin path ${path} is traced on the trellis. Next or Back carries on stepping.`,
@@ -74,8 +78,9 @@ export const tab1 = {
   // path and factors are HTML
   trellisRow: ({ path, tosses, factors, joint, viterbi }) =>
     `${viterbi ? 'Viterbi path: ' : ''}Pr(${path}, ${tosses}) = ${factors} = <strong>${joint}</strong>`,
-  trellisNode: ({ t, count, numerator }) =>
-    `Every coin path through <span class="st st-B">Biased</span> at toss ${t} is one of the ${count} highlighted rows; together they sum to <strong>${numerator}</strong>.`,
+  // coinHtml: the coin's name, coloured
+  trellisNode: ({ t, coinHtml, count, numerator }) =>
+    `Every coin path through ${coinHtml} at toss ${t} is one of the ${count} highlighted rows; together they sum to <strong>${numerator}</strong>.`,
 
   // ── Stage 2: the three questions ──
   questions: ['How likely are the tosses?', 'Which coin at toss t?', 'Which sequence of coins is most likely?'],
@@ -90,19 +95,20 @@ export const tab1 = {
   qFootnote: 'Dividing every row by the same sum does not change which row is largest.',
   qInactive: 'Fill the table to answer these.',
   tossPickerLabel: 'Toss t:',
+  coinPickerLabel: 'Coin:',
   // Answer-column cells (HTML; numbers pre-formatted, path already coloured).
   aLikelihood: ({ nRows, likelihood }) => `add all ${nRows} rows: <strong>${likelihood}</strong>`,
-  aPosterior: ({ t, numerator, likelihood, posterior, complement }) =>
-    `rows with B at toss ${t}, divided by the Sum: ${numerator} / ${likelihood} = <strong>${posterior}</strong> = Pr(B at toss ${t})<br><span class="muted">so Pr(F at toss ${t}) = 1 − ${posterior} = ${complement}</span>`,
+  // coin / other: coloured letters (HTML)
+  aPosterior: ({ t, coin, other, numerator, likelihood, posterior, complement }) =>
+    `<strong>Pr(${coin} at toss ${t} | tosses) = ${posterior}</strong><br>= rows with ${coin} at toss ${t}, divided by the Sum: ${numerator} / ${likelihood}<br><span class="muted">so Pr(${other} at toss ${t} | tosses) = 1 − ${posterior} = ${complement}</span>`,
   aViterbi: ({ path, joint }) => `the largest row: <strong>${path}</strong> (${joint})`,
   stage2Intro:
     'Press Next to answer the questions one at a time, or click a question. Each answer comes from summing, filtering or maximising the enumeration table above.',
-  stage2Done: 'That is everything brute force can do. Press Next for “Speeding it up”: the same three answers from the trellis, without listing the rows.',
-  toSpeed: 'Speeding it up →',
   qLikelihood: ({ nRows, tosses, likelihood }) =>
     `The likelihood is the probability of the tosses summed over every coin path: Pr(${tosses}) = sum of all ${nRows} rows = ${likelihood}.`,
-  qPosterior: ({ t, count, numerator, likelihood, posterior, complement }) =>
-    `Keep only the ${count} rows with B at toss ${t} (highlighted). Posterior Pr(B at toss ${t} | tosses) = sum of highlighted / Sum = ${numerator} / ${likelihood} = ${posterior}. Fair is the only other coin, so Pr(F at toss ${t} | tosses) = ${complement}.`,
+  // coin / other: plain letters; coinName / otherName: Fair or Biased
+  qPosterior: ({ t, coin, other, otherName, count, numerator, likelihood, posterior, complement }) =>
+    `Keep only the ${count} rows with ${coin} at toss ${t} (highlighted). Posterior Pr(${coin} at toss ${t} | tosses) = sum of highlighted / Sum = ${numerator} / ${likelihood} = ${posterior}. ${otherName} is the only other coin, so Pr(${other} at toss ${t} | tosses) = ${complement}.`,
   qViterbi: ({ path, joint, nRows }) =>
     `The Viterbi path is the row with the largest joint probability: ${path}, with Pr(q, tosses) = ${joint}. This needed all ${nRows} rows. The trellis finds the same row without listing them.`,
 };
@@ -113,13 +119,19 @@ export const speed = {
   // Each toggle names its question and the trellis method that answers it.
   qToggle: ['Q1 How likely?', 'Q2 Which coin?', 'Q3 Which sequence?'],
   qMethod: ['Forward', 'Forward–backward', 'Viterbi'],
+  // first-step pointer above Next, per question
+  firstStepTip: {
+    lik: 'Click here to compute the first forward value',
+    post: 'Click here to start the backward pass',
+    vit: 'Click here to compute the first Viterbi value',
+  },
   qToggleLabel: 'Question:',
   trellisAria: 'Trellis running the forward, backward or Viterbi pass',
   // Bottom-right legend under the trellis, per question (HTML).
   legend: {
     lik: '<span class="lg-edge">arrows:</span> transitions, both counted &nbsp;·&nbsp; <span class="lg-node">b:</span> emission of the observed toss &nbsp;·&nbsp; <span class="lg-a">α</span>: forward value',
-    post: '<span class="lg-a">α</span>: forward (navy) &nbsp;·&nbsp; <span class="lg-b">β</span>: backward (teal arrows while in use) &nbsp;·&nbsp; <span class="lg-p">bar</span>: Pr(B at that toss)',
-    vit: '<span class="lg-edge">bold:</span> winning arrow (φ) &nbsp;·&nbsp; faded: beaten &nbsp;·&nbsp; <span class="lg-v">ochre:</span> Viterbi path &nbsp;·&nbsp; <span class="lg-alt">dashed:</span> what if',
+    post: '<span class="lg-a">α</span>: forward (navy) &nbsp;·&nbsp; <span class="lg-b">β</span>: backward (teal arrows while in use) &nbsp;·&nbsp; <span class="lg-p">bar</span>: Pr(picked coin at that toss)',
+    vit: '<span class="lg-edge">bold:</span> winning arrow (φ) &nbsp;·&nbsp; faded: beaten &nbsp;·&nbsp; <span class="lg-v">green:</span> Viterbi path &nbsp;·&nbsp; <span class="lg-alt">dashed:</span> what if',
   },
   tableHead: 'Trellis values',
   how: {
@@ -128,14 +140,15 @@ export const speed = {
     vit: 'Viterbi pass: keep the larger arrow into each node, then backtrack.',
   },
   notYet: 'Step through to the end of the pass to get the answer.',
-  postRow: 'Pr(B at toss)',
+  postRow: (coin) => `Pr(${coin} at toss)`,
   pathRow: 'Viterbi path',
   // Answer-card text (HTML, numbers pre-formatted).
   aLik: ({ n, f, b, total }) => `α<sub>${n}</sub>(F) + α<sub>${n}</sub>(B) = ${f} + ${b} = <strong>${total}</strong>`,
   checkLik: (brute) => `✓ the Sum row in “How HMMs work” (${brute})`,
-  aPost: ({ t, a, b, L, p, pF }) =>
-    `α<sub>${t}</sub>(B) · β<sub>${t}</sub>(B) / Pr(tosses) = ${a} · ${b} / ${L} = <strong>${p}</strong> = Pr(B at toss ${t})<br><span class="muted">so Pr(F at toss ${t}) = ${pF}</span>`,
-  checkPost: ({ t, num, L }) => `✓ the rows with B at toss ${t} in “How HMMs work” (${num} / ${L})`,
+  // coin / other: coloured letters (HTML)
+  aPost: ({ t, coin, other, a, b, L, p, pOther }) =>
+    `<strong>Pr(${coin} at toss ${t} | tosses) = ${p}</strong><br>= α<sub>${t}</sub>(${coin}) · β<sub>${t}</sub>(${coin}) / Pr(tosses) = ${a} · ${b} / ${L}<br><span class="muted">so Pr(${other} at toss ${t} | tosses) = 1 − ${p} = ${pOther}</span>`,
+  checkPost: ({ t, coin, num, L }) => `✓ the rows with ${coin} at toss ${t} in “How HMMs work” (${num} / ${L})`,
   aVit: ({ path, joint }) => `Viterbi path <strong>${path}</strong>, joint probability ${joint}`,
   checkVit: (joint) => `✓ the largest row in “How HMMs work” (${joint})`,
   checkFail: 'does not match brute force',
@@ -143,7 +156,7 @@ export const speed = {
 
   // ── forward pass (Q1, and the start of Q2) ──
   sumStart:
-    'αₜ(s) = Pr(tosses 1..t, coin state s at toss t). Each Next computes one node: add the two incoming arrows, then multiply by the emission b. Nothing is discarded, so no arrow fades. Press Next for α₁(F).',
+    'αₜ(s) = Pr(tosses 1..t, coin state s at toss t). Each Next computes one node: add the two incoming arrows, then multiply by the emission b. Nothing is discarded, so no arrow fades.',
   sumFirst: ({ s, value }) => `α₁(${s}) = Pr(start ${s}) · b = ${value}.`,
   sumNode: ({ t, s, fromF, fromB, emit, value }) =>
     `α${t}(${s}): add the arrows from F (${fromF}) and from B (${fromB}), then multiply by b = ${emit}: ${value}. Both arrows count — every coin path into this node is included.`,
@@ -153,7 +166,7 @@ export const speed = {
 
   // ── Q2: backward pass and posterior ──
   postReady: ({ n, L }) =>
-    `α is already filled in from Q1 (Back steps through it), and Pr(tosses) = α${n}(F) + α${n}(B) = ${L}. To ask about one toss we also need the tosses after it: that is the backward pass. Press Next.`,
+    `α is already filled in from Q1 (Back steps through it), and Pr(tosses) = α${n}(F) + α${n}(B) = ${L}. To ask about one toss we also need the tosses after it: that is the backward pass.`,
   postForwardDone: 'All α values are filled. Press Next to start the backward pass.',
   bInit: ({ n }) =>
     `The backward pass starts at the last toss: βₜ(s) = Pr(tosses after t | coin state s at toss t). After toss ${n} there are no tosses left to explain, so β${n}(F) = β${n}(B) = 1.`,
@@ -166,15 +179,15 @@ export const speed = {
 
   // ── Q3: Viterbi pass and backtrack ──
   maxStart:
-    'δₜ(s) is the joint probability of the best coin path that ends in coin state s at toss t. Each Next computes one node: compare the two incoming arrows, keep the larger, multiply by the emission b. Press Next for δ₁(F).',
+    'δₜ(s) is the joint probability of the best coin path that ends in coin state s at toss t. Each Next computes one node: compare the two incoming arrows, keep the larger, multiply by the emission b.',
   maxFirst: ({ s, value }) => `δ₁(${s}) = Pr(start ${s}) · b = ${value}. At the first toss there is nothing to compare.`,
   maxNode: ({ t, s, fromF, fromB, winner, emit, value }) =>
     `δ${t}(${s}): arrive from F (${fromF}) or from B (${fromB}). Keep the larger (from ${winner}), multiply by b = ${emit} to get ${value}, and remember the choice: φ${t}(${s}) = ${winner}. The losing arrow fades — no best path uses it.`,
   maxForwardDone: 'All δ values are filled. Press Next to backtrack from the last column.',
   backtrackFirst: ({ n, fVal, bVal, s }) =>
-    `Backtrack, step 1: every coin path ends in F or in B, and δ already holds the best of each — δ${n}(F) = ${fVal}, δ${n}(B) = ${bVal}. The larger wins, so the Viterbi path ends with ${s} (ochre ring). Nothing else is compared from here on: we only read backpointers.`,
+    `Backtrack, step 1: every coin path ends in F or in B, and δ already holds the best of each — δ${n}(F) = ${fVal}, δ${n}(B) = ${bVal}. The larger wins, so the Viterbi path ends with ${s} (green ring). Nothing else is compared from here on: we only read backpointers.`,
   backtrackStep: ({ t, tSub, s, prev }) =>
-    `We stand on ${s} at toss ${t} (ochre ring). Its backpointer φ${tSub}(${s}) = ${prev} (outlined in the table) says the best path here came from ${prev} at toss ${t - 1}, so toss ${t - 1} is ${prev}.`,
+    `We stand on ${s} at toss ${t} (green ring). Its backpointer φ${tSub}(${s}) = ${prev} (outlined in the table) says the best path here came from ${prev} at toss ${t - 1}, so toss ${t - 1} is ${prev}.`,
   backtrackDone: ({ path, joint }) => `Viterbi path ${path} (${joint}): the largest row of the enumeration table, without listing the rows.`,
   backtrackAlt: ({ s, alt, value }) => `Dashed: starting from ${s} instead gives ${alt}, only ${value} — so the end coin is picked first.`,
 };
@@ -207,7 +220,7 @@ export const tab2 = {
   // current emission probabilities.
   readGuide: ({ hf, hb, fb, bf, headsLower, headsEqual }) => `<ul class="read-list">
     <li><b class="k-post">Navy line — the posterior.</b> For each toss on its own: the probability the Biased coin was in use, given all the tosses (Q2 in “Speeding it up”, from forward–backward). Near 0.5 means the tosses cannot tell.</li>
-    <li><b class="k-vit">Ochre steps — the Viterbi path.</b> The single most likely sequence of coins for the whole run (Q3, from the Viterbi pass): every toss is exactly Fair (0) or Biased (1), never “maybe”.</li>
+    <li><b class="k-vit">Green steps — the Viterbi path.</b> The single most likely sequence of coins for the whole run (Q3, from the Viterbi pass): every toss is exactly Fair (0) or Biased (1), never “maybe”.</li>
     <li><b>Dots — the tosses</b> (hollow = Head, filled = Tail). ${
       headsEqual
         ? `Here P(H | F) = P(H | B) = ${hf}, so a single toss says nothing about the coin; the line only reflects the starting and transition probabilities.`

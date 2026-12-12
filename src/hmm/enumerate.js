@@ -38,11 +38,11 @@ export function enumerate(params, tosses) {
 /**
  * Posterior by filtering: keep the rows with B at toss t (0-based) and divide their sum by the likelihood.
  */
-export function posteriorByFiltering(table, t) {
+export function posteriorByFiltering(table, t, s = B) {
   const rows = [];
   let numerator = 0;
   table.rows.forEach((r, i) => {
-    if (r.states[t] === B) {
+    if (r.states[t] === s) {
       rows.push(i);
       numerator += r.joint;
     }

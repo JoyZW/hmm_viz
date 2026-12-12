@@ -1,5 +1,5 @@
 // Read / write shareable state in location.hash.
-// e.g. #tab=speed&q=2&pf=0.5&fb=0.05&bf=0.2&hf=0.5&hb=0.1&t1=TTH&seed=615&n=500   or   …&seq=THTHTT…
+// e.g. #tab=speed&q=2&pf=0.5&fb=0.05&bf=0.2&hf=0.5&hb=0.1&t1=TTH&seed=2016&n=500   or   …&seq=THTHTT…
 import { CONTROL_KEYS, DEFAULT_CONTROLS, isValidProb } from '../hmm/model.js';
 import { parseTosses, tossesToString, TAB1_MAX, TAB2_MAX } from '../hmm/parse.js';
 

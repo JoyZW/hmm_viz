@@ -12,7 +12,7 @@ import { R, START, H, HEAD_Y, layout, nodePos, arrowPts, arrowLabelPos, startLab
  * What the trellis shows:
  *   {kind: 'none'}                          — nothing traced
  *   {kind: 'all'}                           — every coin path counts (likelihood)
- *   {kind: 'row', row, viterbi?: boolean}   — one coin path traced (ochre if presented as the Viterbi path)
+ *   {kind: 'row', row, viterbi?: boolean}   — one coin path traced (green if presented as the Viterbi path)
  *   {kind: 'node', t, s}                    — every coin path through coin state s at toss t (0-based)
  */
 export function renderPathTrellis(svgEl, { params, tosses, table, view }) {
@@ -100,8 +100,9 @@ export function pathTrellisLine({ table, tosses, view }) {
   const tossStr = tosses.map((x) => TOSS_LETTERS[x]).join(' ');
   if (view.kind === 'all') return T.trellisAll({ nRows: table.rows.length, tosses: tossStr, likelihood: fixed4(table.likelihood) });
   if (view.kind === 'node') {
-    const r = posteriorByFiltering(table, view.t);
-    return T.trellisNode({ t: view.t + 1, count: r.rows.length, numerator: fixed4(r.numerator) });
+    const r = posteriorByFiltering(table, view.t, view.s);
+    const coinHtml = `<span class="st st-${STATE_LETTERS[view.s]}">${STATE_NAMES[view.s]}</span>`;
+    return T.trellisNode({ t: view.t + 1, coinHtml, count: r.rows.length, numerator: fixed4(r.numerator) });
   }
   if (view.kind === 'row') {
     const row = table.rows[view.row];

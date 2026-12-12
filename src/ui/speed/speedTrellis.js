@@ -37,7 +37,7 @@ export function speedValues(r1) {
  * Draw the trellis and the equations for step d (from decodeSpeed); returns the caption text.
  * ctx: { svgEl, eqEl, params, tosses, V, q, d }
  */
-export function renderSpeedTrellis({ svgEl, eqEl, params, tosses, V, q, d }) {
+export function renderSpeedTrellis({ svgEl, eqEl, params, tosses, V, q, d, qS = B }) {
   const n = tosses.length;
   const L = layout(n, svgEl.parentNode.clientWidth);
   const { R, ROW_Y, START, H, HEAD_Y } = G;
@@ -137,13 +137,14 @@ export function renderSpeedTrellis({ svgEl, eqEl, params, tosses, V, q, d }) {
         g.append('text').attr('class', 'node-value').attr('x', p.x).attr('y', p.y + 17).attr('text-anchor', 'middle').text(d.isA(c, s) ? `${letter} ${sig3(fwdVal(c, s))}` : '');
       }
     }
-    // posterior bar under the Biased node
+    // posterior bar under each column: Pr(picked coin at that toss)
     if (q === 'post' && d.hasPost(c)) {
+      const pc = qS === B ? V.post[c] : 1 - V.post[c];
       const x0 = L.colX(c) - R;
       const y0 = ROW_Y[1] + R + 7;
       svg.append('rect').attr('class', 'post-bg').attr('x', x0).attr('y', y0).attr('width', 2 * R).attr('height', 7).attr('rx', 3);
-      svg.append('rect').attr('class', 'post-fg').attr('x', x0).attr('y', y0).attr('width', 2 * R * V.post[c]).attr('height', 7).attr('rx', 3);
-      svg.append('text').attr('class', 'post-lab').attr('x', L.colX(c)).attr('y', y0 + 21).attr('text-anchor', 'middle').text(`Pr(B) = ${sig3(V.post[c])}`);
+      svg.append('rect').attr('class', 'post-fg').attr('x', x0).attr('y', y0).attr('width', 2 * R * pc).attr('height', 7).attr('rx', 3);
+      svg.append('text').attr('class', 'post-lab').attr('x', L.colX(c)).attr('y', y0 + 21).attr('text-anchor', 'middle').text(`Pr(${S(qS)}) = ${sig3(pc)}`);
     }
   }
 

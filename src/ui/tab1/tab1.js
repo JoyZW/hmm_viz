@@ -9,6 +9,7 @@ import { STATE_LETTERS, TOSS_LETTERS } from '../../hmm/model.js';
 import { renderEnumerationTable } from './enumerationTable.js';
 import { mountQuestions, renderQuestions, questionResult, Q_KEYS } from './questions.js';
 import { renderPathTrellis, pathTrellisLine } from './pathTrellis.js';
+import { fastForward } from '../fastForward.js';
 
 export function mountTab1(el, store, actions) {
   el.innerHTML = `
@@ -18,9 +19,13 @@ export function mountTab1(el, store, actions) {
         title="${T.inputHint}" aria-describedby="t1-error" />
       <span class="bar-sep" aria-hidden="true"></span>
       <button type="button" class="btn" id="t1-back" title="${T.stepperHint}">◀ Back</button>
-      <button type="button" class="btn primary" id="t1-next" title="${T.stepperHint}">Next ▶</button>
+      <span class="next-wrap">
+        <button type="button" class="btn primary" id="t1-next" title="${T.stepperHint}">Next ▶</button>
+        <button type="button" class="coach-tip" id="t1-coach" hidden>${T.firstStepTip}</button>
+      </span>
       <button type="button" class="btn" id="t1-reset">Reset</button>
       <button type="button" class="btn" id="t1-fill">${T.fillAll}</button>
+      <span class="kbd-hint">${T.keysHint}</span>
       <span class="progress" id="t1-progress"></span>
       <span class="error" id="t1-error" role="alert"></span>
     </div>
@@ -40,7 +45,8 @@ export function mountTab1(el, store, actions) {
         <section class="card t1-table-card" aria-label="${T.stageTitles[0]}">
           <div id="t1-table" class="table-wrap"></div>
         </section>
-        <section class="card t1-q-card" aria-label="${T.stageTitles[1]}">
+        <section class="card t1-q-card" id="t1-q-section" aria-label="${T.stageTitles[1]}">
+          <div class="coach-tip coach-static" id="t1-q-coach" role="status" hidden>${T.questionsTip}</div>
           <div id="t1-questions"></div>
         </section>
       </div>
@@ -81,8 +87,7 @@ export function mountTab1(el, store, actions) {
       else step({ stage: 2, question: null, rev: [] });
     } else if (v.stage === 2) {
       const k = Q_KEYS.find((q) => !v.rev.includes(q));
-      if (k) step({ question: k, rev: [...v.rev, k] });
-      else actions.goSpeed(); // brute force is done: hand over to "Speeding it up"
+      if (k) step({ question: k, rev: [...v.rev, k] }); // after the last question Next is disabled
     }
   };
   const back = () => {
@@ -96,6 +101,18 @@ export function mountTab1(el, store, actions) {
     } else if (v.s1 > 0) step({ s1: v.s1 - 1 });
   };
   const reset = () => step({ stage: 1, s1: 0, question: null, rev: [] });
+
+  // "Fill all" = Next on a timer through the rest of the table and its Sum, one row at a time
+  const ff = fastForward({
+    step: () => step({ s1: nav().s1 + 1 }),
+    done: () => isImpossible() || nav().stage !== 1 || nav().s1 > nRows(),
+    onChange: () => render(store.get()),
+  });
+  // a manual step or control stops the fast-forward first
+  const manual = (fn) => (...a) => {
+    ff.stop();
+    fn(...a);
+  };
 
   /** A question card was clicked: answer it in Stage 2 (from Stage 1 once the table is complete). */
   const pickQuestion = (q, patch = {}) => {
@@ -113,6 +130,7 @@ export function mountTab1(el, store, actions) {
     return i >= 0 && i < nRows() && (v.stage > 1 || i < v.s1);
   };
   const selectRow = (i) => {
+    ff.stop();
     if (isPickable(i) && nav().sel !== i) actions.setT1Nav({ sel: i });
   };
   tableEl.addEventListener('click', (e) => {
@@ -134,16 +152,16 @@ export function mountTab1(el, store, actions) {
     tableEl.querySelector(`th[data-i="${j}"]`)?.focus();
   });
 
-  $('#t1-next').addEventListener('click', next);
-  $('#t1-back').addEventListener('click', back);
-  $('#t1-reset').addEventListener('click', reset);
-  $('#t1-fill').addEventListener('click', () => {
-    if (nav().stage === 1) step({ s1: nRows() + 1 });
-  });
+  $('#t1-next').addEventListener('click', manual(next));
+  $('#t1-coach').addEventListener('click', manual(next));
+  $('#t1-back').addEventListener('click', manual(back));
+  $('#t1-reset').addEventListener('click', manual(reset));
+  $('#t1-fill').addEventListener('click', () => ff.start());
 
   mountQuestions($('#t1-questions'), {
-    onPick: (q) => pickQuestion(q),
-    onToss: (t) => pickQuestion('post', { qT: t }),
+    onPick: manual((q) => pickQuestion(q)),
+    onToss: manual((t) => pickQuestion('post', { qT: t })),
+    onCoin: manual((s) => pickQuestion('post', { qS: s })),
   });
 
   // ── render ──
@@ -166,14 +184,22 @@ export function mountTab1(el, store, actions) {
     $('#t1-content').hidden = impossible;
     ['#t1-back', '#t1-next', '#t1-reset', '#t1-fill'].forEach((id) => ($(id).hidden = impossible));
     $('#t1-progress').hidden = impossible;
+    // first-visit pointer at Next: only before the first row is filled
+    const atStart = !impossible && v.stage === 1 && v.s1 === 0 && v.sel === null;
+    $('#t1-coach').hidden = !atStart;
+    $('#t1-next').classList.toggle('pulse', atStart);
     if (impossible) return;
 
     // controls
     const tableDone = v.stage > 1 || v.s1 > R;
-    $('#t1-fill').disabled = v.stage !== 1 || tableDone;
+    $('#t1-fill').disabled = v.stage !== 1 || tableDone || ff.running();
     $('#t1-back').disabled = v.stage === 1 && v.s1 === 0;
-    // after the last question, Next hands over to "Speeding it up"
-    $('#t1-next').textContent = v.stage === 2 && v.rev.length === Q_KEYS.length ? T.toSpeed : 'Next ▶';
+    // the tab ends after the last question: Next greys out (it never switches tabs)
+    $('#t1-next').disabled = v.stage === 2 && v.rev.length === Q_KEYS.length;
+    // second pointer: the table (rows + Sum) is full, so point at the three questions
+    const tableFull = v.stage === 1 && v.s1 > R && v.sel === null;
+    $('#t1-q-coach').hidden = !tableFull;
+    $('#t1-q-section').classList.toggle('pulse', tableFull);
 
     // progress label
     let prog;
@@ -182,7 +208,7 @@ export function mountTab1(el, store, actions) {
     $('#t1-progress').textContent = prog;
 
     const qT = Math.min(v.qT, n);
-    const qr = v.stage === 2 ? questionResult({ question: v.question, qT, table, tosses }) : null;
+    const qr = v.stage === 2 ? questionResult({ question: v.question, qT, qS: v.qS, table, tosses }) : null;
     const picked = v.sel !== null && v.sel < R ? v.sel : null;
     const pathStr = (i) => table.rows[i].states.map((x) => STATE_LETTERS[x]).join(' ');
 
@@ -201,7 +227,7 @@ export function mountTab1(el, store, actions) {
       highlight = qr.highlight;
       view = qr.trellis;
       activeCard = v.question;
-      caption = qr.caption + (v.rev.length === Q_KEYS.length && v.question ? ' ' + T.stage2Done : '');
+      caption = qr.caption;
     }
     if (picked !== null) {
       view = { kind: 'row', row: picked };
@@ -235,12 +261,15 @@ export function mountTab1(el, store, actions) {
       rev: v.stage === 2 ? v.rev : [],
       inactive: !tableDone,
       qT,
+      qS: v.qS,
       table,
       tosses,
     });
   };
 
   store.subscribe((s, prev) => {
+    // a new sequence, new parameters or leaving the tab stops the fast-forward
+    if (s.t1 !== prev.t1 || s.params !== prev.params || s.tab !== 'how') ff.stop();
     if (s.t1 !== prev.t1 || s.r1 !== prev.r1 || s.t1nav !== prev.t1nav || s.params !== prev.params) render(s);
   });
   render(store.get());
@@ -258,9 +287,9 @@ export function mountTab1(el, store, actions) {
 
   return {
     keys: {
-      next,
-      back,
-      space: next,
+      next: manual(next),
+      back: manual(back),
+      space: manual(next),
     },
   };
 }

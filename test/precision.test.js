@@ -62,13 +62,14 @@ describe('precision methods', () => {
 });
 
 describe('precision chart: projected crossing', () => {
-  it('the projection from 500 tosses lands near where naive really underflows', async () => {
+  // 2016 is the app's default seed; 615 was the earlier one
+  it.each([2016, 615])('the projection from 500 tosses lands near where naive really underflows (seed %i)', async (seed) => {
     const { projectCrossing, smallestStored } = await import('../src/ui/tab2/precisionChart.js');
     const { simulate } = await import('../src/hmm/simulate.js');
     const { precisionReport } = await import('../src/hmm/precision.js');
     const { defaultParams } = await import('../src/hmm/model.js');
     const p = defaultParams();
-    const long = simulate(p, 2000, 615).tosses;
+    const long = simulate(p, 2000, seed).tosses;
     const short = long.slice(0, 500);
     const rShort = precisionReport(p, short);
     expect(rShort.methods.naive.firstUnderflow).toBeNull();

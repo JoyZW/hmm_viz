@@ -111,10 +111,10 @@ All five show the lecture defaults (§3).
 - The maximum (0.0564, row F F F) and the Sum row ("Sum" and 0.1389) are in bold navy. The other probabilities are in bold black.
 
 **`docs/img/posterior-chart.png` — posterior vs Viterbi path for the 20-toss example** T H T H T T H T T T T T T H T T T T T T (the model for Tab 2's posterior chart at short lengths, §7.3).
-- A two-line legend sits above the plot. Line 1: a navy dash "Posterior Pr(biased | tosses)" and an ochre/brown dash "Viterbi path (0 = fair, 1 = biased)". Line 2: "Toss", a hollow circle "Head", and a filled black circle "Tail".
+- A two-line legend sits above the plot. Line 1: a navy dash "Posterior Pr(biased | tosses)" and a green dash "Viterbi path (0 = fair, 1 = biased)". Line 2: "Toss", a hollow circle "Head", and a filled black circle "Tail".
 - The plot panel has a thin dark border and light-grey gridlines. The x-axis is "toss t" with integer ticks 1–20. The y-axis runs from 0.00 to 1.00 with ticks every 0.25. A dotted grey horizontal reference line sits at 0.50.
 - The posterior is a navy polyline with a marker at each toss: filled black circles for Tails, hollow white circles with black outlines for Heads (tosses 2, 4, 7, 14). Values are listed in §10.
-- The Viterbi path is an ochre step line at 0 from toss 1 up to toss 8, where it jumps vertically to 1 and stays there through toss 20.
+- The Viterbi path is a green step line at 0 from toss 1 up to toss 8, where it jumps vertically to 1 and stays there through toss 20.
 - Notice: at toss 8 (0.459) and toss 14 (0.497) the posterior is below 0.5 while the Viterbi path is at 1 (B). These are the disagreement tosses in §7.3.
 
 ---
@@ -213,7 +213,7 @@ With two states and two symbols, each row has exactly one free value. The parame
 
 - Case-insensitive `H`/`T`. Ignore whitespace and commas. Any other character → inline error naming the first offending character and its position; previous valid sequence stays active.
 - Tab 1: length 1–4. Default `TTH`.
-- Tab 2: length 1–5000. Default: simulated, n = 500, seed = 615.
+- Tab 2: length 1–5000. Default: simulated, n = 500, seed = 2016.
 - Empty or over-length input → inline error, no recompute.
 
 ### Simulation (`simulate.js`)
@@ -284,7 +284,7 @@ All of Tab 1 — and, with the same frame, "Speeding it up" (§6b) — fits on o
 └───────────────────────────────────┘ └─────────────────────────────────┘
 ```
 
-- **Step bar:** the toss-sequence input (1–4 tosses, default TTH; its parse error wraps onto a second line of the bar), **Back / Next / Reset**, **Fill all** (active only in Stage 1 before the table is complete), and a progress label that names the stage ("Stage 2 of 2 · The three questions · 2 / 3"). The keyboard hint (← / → / Space) is a tooltip on Back/Next. There are no per-stage headings.
+- **Step bar:** the toss-sequence input (1–4 tosses, default TTH; its parse error wraps onto a second line of the bar), **Back / Next / Reset**, **Fill all** (active only in Stage 1 before the table is complete; it fast-forwards, pressing Next on a timer so each row and then the Sum fills in turn, and any manual control stops it), and a progress label that names the stage ("Stage 2 of 2 · The three questions · 2 / 3"). The keyboard hint (← / → / Space) is shown beside the buttons. There are no per-stage headings.
 - **Caption:** a single caption area under the bar, with text from `content/text.js`, about two lines tall even when the text is shorter, so the layout does not jump.
 - **One trellis** (§0.1 `path_trellis.png`), about 195 px tall, used only to trace coin paths. The legend ("arrows: transition probabilities · nodes: emission probability of the observed toss") sits at the bottom right, beside the product line.
 - **Table and questions side by side:** the enumeration table at its content width, and the question cards in the remaining width (at least 340 px). When the main area is too narrow for both, the cards wrap under the table; that is the one case where the page scrolls at n ≤ 3.
@@ -302,7 +302,7 @@ Matches `docs/img/output-table.png` (§0.1): columns *Coin path | toss 1: x₁ |
 - **After each Next:** the row just filled is traced (arrows and nodes thick, navy with the yellow highlight; all other arrows faded), and the line reads `Pr(F F F, T T H) = 0.5 · 0.5 × 0.95 · 0.5 × 0.95 · 0.5 = 0.0564`, one "transition · emission" group per toss in table-column order. That row gets the same yellow highlight with a navy edge in the table, so the two read as linked. Because the line carries the row's arithmetic, the caption only says "Row k of n is filled…".
 - **After the Sum row:** nothing traced, every arrow at full strength, and the line reads `Pr(T T H) = sum over all 8 coin paths through the trellis = 0.1389`.
 - **Picking a row:** clicking any filled row (or Enter/Space on its focused coin-path cell, ↑/↓ to move) traces that row instead, until the next step control is used.
-- Ochre (`--viterbi`) is used on this trellis only when a coin path is presented as the Viterbi path (question 3). An ordinary traced row is never ochre.
+- Green (`--viterbi`) is used on this trellis only when a coin path is presented as the Viterbi path (question 3). An ordinary traced row is never green.
 - The word "route" is not used in the UI; say "coin path".
 
 ### Stage 2 — The three questions
@@ -310,14 +310,14 @@ Matches `docs/img/output-table.png` (§0.1): columns *Coin path | toss 1: x₁ |
 Matches the content of `docs/img/three_questions.png` (§0.1), laid out as three compact **cards** beside the table under the heading "The three questions — answered from the n rows". Each card has the question (button) with the slide's notation right-aligned (`Pr(o | λ)`, `Pr(qₜ = Sᵢ | o, λ)`, `arg max_q Pr(q | o, λ)`), then the concrete live answer. Card 2 has its toss picker on the question line. The footnote "Dividing every row by the same sum does not change which row is largest." sits under the cards.
 
 - **Before the table is complete** the cards are visible but inactive (dimmed, not clickable) with the note "Fill the table to answer these." instead of the footnote. Once the Sum row is filled, clicking a card enters Stage 2 on that question.
-- In Stage 2, answers start empty. **Each Next reveals one question in order** (Q1 → Q2 → Q3) and makes it the current question. After the third, the Next button reads **"Speeding it up →"** and switches to that tab on Q1 at its first step; the caption says brute force is done and the next tab gets the same answers without the list. Clicking a card reveals that answer and makes it current. Revealed answers stay filled; Back hides the most recently revealed one.
+- In Stage 2, answers start empty. **Each Next reveals one question in order** (Q1 → Q2 → Q3) and makes it the current question. After the third, the Next button is disabled: a tab never switches to another tab. Clicking a card reveals that answer and makes it current. Revealed answers stay filled; Back hides the most recently revealed one.
 - Only the current question is highlighted: the card itself, the enumeration table, and the trellis:
 
 | Question | Answer (TTH) | Enumeration table | Trellis |
 |---|---|---|---|
 | 1. How likely are the tosses? | add all 8 rows: 0.1389 | Sum row | every arrow at full strength; "sum over all 8 coin paths" |
-| 2. Which coin at toss t? (picker, default t = 2) | rows with B at toss 2, divided by the Sum: 0.0603 / 0.1389 = 0.434 = Pr(B at toss 2); so Pr(F at toss 2) = 0.566 | rows with B at toss t, and the Sum row | the Biased node at toss t; "every coin path through Biased at toss t is a highlighted row" |
-| 3. Which sequence of coins is most likely? | the largest row: F F F (0.0564) | max row (ochre tint) | that coin path traced in ochre, labelled "Viterbi path"; card 3 in ochre tint |
+| 2. Which coin at toss t? (coin picker Fair / Biased, default Biased; toss picker, default t = 2) | **Pr(B at toss 2 \| tosses) = 0.434**, = rows with B at toss 2, divided by the Sum: 0.0603 / 0.1389; so Pr(F at toss 2 \| tosses) = 0.566 (with Fair picked, F and B swap) | rows with the picked coin at toss t, and the Sum row | the picked coin's node at toss t; "every coin path through that coin at toss t is a highlighted row" |
+| 3. Which sequence of coins is most likely? | the largest row: F F F (0.0564) | max row (green tint) | that coin path traced in green, labelled "Viterbi path"; card 3 in green tint |
 
 - The posterior is always Pr(**B** at toss t), as in the glossary and Tab 2's chart; Pr(F) appears only as its complement.
 - The caption carries the longer derivation for the current question. Q3's caption: "This needed all 2ⁿ rows. The trellis finds the same row without listing them."
@@ -342,12 +342,12 @@ The three questions again, on the same toss sequence as Tab 1 (one shared sequen
 └─────────────────────────────────────────────────┘ └───────────────────────────────────────┘
 ```
 
-- The **question toggle** (Q1 / Q2 / Q3) is in the step bar because it changes every panel. Each button names the question and, underneath, the method that answers it (Forward, Forward–backward, Viterbi); the answer card's heading repeats the method. **Each question remembers its own step**; switching away and back resumes where it was. Changing the toss sequence or any parameter resets all three. "Fill all" jumps to the last step of the current question; "Reset" to its start.
+- The **question toggle** (Q1 / Q2 / Q3) is in the step bar because it changes every panel. Each button names the question and, underneath, the method that answers it (Forward, Forward–backward, Viterbi); the answer card's heading repeats the method. **Each question remembers its own step**; switching away and back resumes where it was. Changing the toss sequence or any parameter resets all three. "Fill all" fast-forwards through the remaining steps of the current question, one at a time; "Reset" to its start.
 - **Values are plain probabilities** at 3 significant figures, as in Tab 1 (α₂(F) = 0.164, δ₂(F) = 0.119, β₂(F) = 0.48), so each ties back to sums or maxima of enumeration-table rows. With 1–4 tosses plain products cannot underflow. Logs and rescaling are left to Tab 2; each question's last caption says so in one line.
 - **Trellis:** same geometry family as Tab 1 but taller nodes (name, `b = …`, and the value(s)); the current column is highlighted; arrows into not-yet-computed nodes are grey and dashed. Below it, the equations for **both coins of the current column** at 16 px with under-braces — the line for the node not yet computed is shown greyed with its terms and `= ?` (and `φ = ?`), and fills in on the next step; the legend for the current question at the bottom right.
 - **Value table** (bottom left) fills cell by cell with the trellis; the cell being computed has a navy outline.
 - **Answer card** (bottom right): the selected question with its slide symbol, one line on how this pass answers it, then — once the pass reaches the end — the answer and a **✓ check against brute force** (computed from the enumeration table, e.g. "✓ the Sum row in “How HMMs work” (0.1389)"). Before that: "Step through to the end of the pass to get the answer."
-- Colours: forward pass / α in the trellis navy; **backward pass / β in teal (`--bwd`)**; posterior in the yellow highlight; Viterbi path ochre. Arrows always point left to right (they are transitions); during the backward pass the arrows used turn teal, and the direction of computation comes from the step order and the caption.
+- Colours: forward pass / α in the trellis navy; **backward pass / β in teal (`--bwd`)**; posterior in the green highlight; Viterbi path green. Arrows always point left to right (they are transitions); during the backward pass the arrows used turn teal, and the direction of computation comes from the step order and the caption.
 
 ### Q1 — How likely are the tosses? (forward pass, 2n + 1 steps)
 
@@ -360,7 +360,7 @@ Each Next computes one node (αₜ(F) then αₜ(B), left to right): `α₂(F) =
 - Then the **backward pass**, one node per Next, right to left (βₜ(F) then βₜ(B)): add over the arrows **out of** the node, each = transition · emission of the next toss at the node it lands on · that node's β, with "to F"/"to B" under-braces: `β₂(F) = 0.95 · 0.5 · 1 + 0.05 · 0.1 · 1 = 0.48`, `β₂(B) = 0.18`, `β₁(F) = 0.236`, `β₁(B) = 0.178`. The arrows used turn teal.
 - Then the **posterior**, one toss per Next, left to right: `Pr(B at toss t) = αₜ(B) · βₜ(B) / Pr(T T H)` and the same for F (the two add to 1): 0.575, 0.434, 0.199 for B. A yellow bar under each Biased node fills to Pr(B) with its value.
 - Nodes show α (navy) and β (teal) together, so both factors are visible while the posterior is computed. Value table rows: α(F), α(B), β(F), β(B), Pr(B at toss) (filled cells yellow).
-- The answer card keeps Tab 1's **toss picker** (default t = 2); the picked toss's posterior cell is outlined. Answer: `α₂(B) · β₂(B) / Pr(tosses) = 0.335 · 0.18 / 0.1389 = 0.434 = Pr(B at toss 2)`, so Pr(F) = 0.566; ✓ the rows with B at toss 2 (0.0603 / 0.1389).
+- The answer card keeps Tab 1's **coin picker** (Fair / Biased, default Biased) and **toss picker** (default t = 2); the picked toss's posterior cell is outlined, and the posterior row, the bars under the trellis and the answer follow the picked coin. Answer: `Pr(B at toss 2 | tosses) = 0.434`, `= α₂(B) · β₂(B) / Pr(tosses) = 0.335 · 0.18 / 0.1389`, so Pr(F) = 0.566 (with Fair picked, α₂(F) · β₂(F) and the roles swap); ✓ the rows with B at toss 2 (0.0603 / 0.1389).
 
 ### Q3 — Which sequence of coins is most likely? (Viterbi pass + backtrack, 3n steps)
 
@@ -368,10 +368,10 @@ Matches `docs/img/hidden_path.png` (§0.1); this is the former Tab 1 Stage 3 Max
 
 - **Viterbi pass:** each Next computes one node, with both coins' lines visible as in the lecture slide: `δ₃(F) = max(0.119 · 0.95, 0.324 · 0.20) · 0.5 = 0.0564,  φ₃(F) = F` and `δ₃(B) = max(0.119 · 0.05, 0.324 · 0.80) · 0.1 = 0.0259,  φ₃(B) = B` (the second greyed with `= ?` until its step). The winning incoming arrow becomes bold; the losing one is dark while its column is current and then fades. Each node shows its δ and, from toss 2, its own **φ = F/B** as soon as it is computed. Value table rows: δ(F), δ(B), φ(F), φ(B) ("—" at toss 1), Viterbi path — δ and φ are tracked for both coins at every toss.
 - **Backtrack**, one step per Next, right to left, shown in three linked places:
-  1. *Trellis:* the node the backtrack stands on gets a thick ochre ring — at step 1 the winning node of the last column, afterwards the node whose φ is being read — and the arrow its φ names is drawn in ochre back to the previous column; nodes already on the path stay ochre.
-  2. *Value table:* step 1 outlines both δ cells of the last column; later steps outline (ochre) the φ cell being read, and the Viterbi-path cell it fills is outlined.
+  1. *Trellis:* the node the backtrack stands on gets a thick green ring — at step 1 the winning node of the last column, afterwards the node whose φ is being read — and the arrow its φ names is drawn in green back to the previous column; nodes already on the path stay green.
+  2. *Value table:* step 1 outlines both δ cells of the last column; later steps outline (green) the φ cell being read, and the Viterbi-path cell it fills is outlined.
   3. *Under the trellis:* the chain builds one line per step and stays visible: `toss 3: larger of δ₃(F) = 0.0564, δ₃(B) = 0.0259 → F`, `toss 2: φ₃(F) = F → F`, `toss 1: φ₂(F) = F → F`.
-  The caption for each step says it in words ("We stand on F at toss 3 (ochre ring). Its backpointer φ₃(F) = F … so toss 2 is F").
+  The caption for each step says it in words ("We stand on F at toss 3 (green ring). Its backpointer φ₃(F) = F … so toss 2 is F").
 - **"What if?" contrast** on the final step: starting the backtrack from the other coin at the last toss and following its backpointers is drawn as a dashed grey chain on the trellis, with one line `what if toss 3 were B? φ₃(B) = B, φ₂(B) = B → B B B, only 0.0259 < 0.0564`, showing why the end coin is chosen first by the larger δ.
 - Answer: F F F, joint probability 0.0564 ✓ the largest row.
 
@@ -389,11 +389,11 @@ The sliding-window Viterbi trellis and its playback were removed. Sections are k
 
 ### 7.3 Tab "Posterior vs Viterbi path": "Which coin at each toss?"
 
-Matches `docs/img/posterior-chart.png` (§0.1) at short lengths: x = toss t, y ∈ [0, 1]; posterior P(B | tosses) as a navy line; Viterbi path as an ochre step line (0 = F, 1 = B); dotted reference line at 0.5; legend as in the image.
+Matches `docs/img/posterior-chart.png` (§0.1) at short lengths: x = toss t, y ∈ [0, 1]; posterior P(B | tosses) as a navy line; Viterbi path as a green step line (0 = F, 1 = B); dotted reference line at 0.5; legend as in the image.
 
 - **Reading guide** above the chart (from `text.js`), four short bullets that use the current parameter values:
   1. *Navy line — the posterior:* for each toss on its own, the probability the Biased coin was in use given all the tosses (Q2 in "Speeding it up", forward–backward); near 0.5 means the tosses cannot tell.
-  2. *Ochre steps — the Viterbi path:* the single most likely whole sequence of coins (Q3); every toss is exactly 0 or 1.
+  2. *Green steps — the Viterbi path:* the single most likely whole sequence of coins (Q3); every toss is exactly 0 or 1.
   3. *Dots — the tosses:* which way Heads and Tails move the line, worded from the current emission probabilities (Heads pull it down when P(H | B) < P(H | F), push it up when greater; with P(H | F) = P(H | B) a toss carries no information).
   4. *Shading — the two answers disagree:* switching coins costs a transition (current P(F→B), P(B→F)), so the best whole path does not switch away for one surprising toss; the Viterbi path is not the posterior rounded at 0.5.
 - **Always fully computed and shown**, including the Viterbi step line (nothing is stepped through).
@@ -423,7 +423,7 @@ Above the table, one sentence explaining what's happening, and a button **"Try n
   - red: what naive stores — the same until it is stored as 0, then drawn in a "stored as 0" lane at the bottom;
   - navy: what rescaled stores instead (a number between 0 and 1, near the top);
   - a red line at the smallest normal double (≈ 10⁻³⁰⁸) with the band down to ≈ 10⁻³²⁴ shaded ("digits being lost, then exactly 0");
-  - a dashed red marker "naive hits 0 at toss k" when it happens. When it does not (e.g. the default 500 tosses), the grey line is **projected** forward at its average rate (dashed) to where naive would store 0, labelled "at this rate, naive stores 0 from ≈ toss k" — and the note under the chart gives both crossings and points to "Try n = 2000". (Default seed: projected ≈ 1001 from 500 tosses vs actual 1003 at n = 2000.) Lines are clipped to the plot area.
+  - a dashed red marker "naive hits 0 at toss k" when it happens. When it does not (e.g. the default 500 tosses), the grey line is **projected** forward at its average rate (dashed) to where naive would store 0, labelled "at this rate, naive stores 0 from ≈ toss k" — and the note under the chart gives both crossings and points to "Try n = 2000". (Default seed 2016: projected ≈ 994 from 500 tosses vs actual 1000 at n = 2000.) Lines are clipped to the plot area.
 - **B. Consequence strips**, on the same x-axis under A: *Naive posterior* (red where NaN — every toss once the likelihood is 0), *Naive Viterbi path* (red where it differs from log-space), *Rescaled vs log-space* (red where they disagree; normally "all fine"); each strip ends with its count ("70 tosses wrong" / "all fine").
 - **D. One toss, three representations**: hovering anywhere on A or B moves a rule and fills a readout under the chart — the value's name and true size, what naive stores ("0 — the value is lost"), what rescaled stores plus the amount (in ln) it divided out, and what log-space stores (its ln). Default: the first-underflow toss, else the last toss.
 - **Linked table**: hovering the "First underflow", "NaN posteriors" or "Viterbi path differs" row highlights its marker / strip on the chart. A hint above the table says so.
@@ -434,14 +434,14 @@ Above the table, one sentence explaining what's happening, and a button **"Try n
 ## 8. State, URL and text
 
 - A tiny store holds: active tab, params, Tab 1 sequence, Tab 2 sequence source (`{seed, n}` or explicit tosses), Tab 1 / "Speeding it up" step positions, Tab 2 chart zoom.
-- **Shareable URL** in `location.hash`, e.g. `#tab=speed&q=2&pf=0.5&fb=0.05&bf=0.2&hf=0.5&hb=0.1&t1=TTH&seed=615&n=500` or `…&seq=THTHTT…`. `tab` is `how`, `speed`, `compare` or `long`; old links with `tab=1` / `tab=2` still open "How HMMs work" / "Long sequences". `q=1|2|3` (only with `tab=speed`) is the selected question; step positions are not encoded. Encode an explicit Tab 2 sequence only if ≤ 200 tosses; longer typed sequences are not put in the URL (the URL then omits Tab 2's sequence). Invalid hash values fall back to defaults silently.
+- **Shareable URL** in `location.hash`, e.g. `#tab=speed&q=2&pf=0.5&fb=0.05&bf=0.2&hf=0.5&hb=0.1&t1=TTH&seed=2016&n=500` or `…&seq=THTHTT…`. `tab` is `how`, `speed`, `compare` or `long`; old links with `tab=1` / `tab=2` still open "How HMMs work" / "Long sequences". `q=1|2|3` (only with `tab=speed`) is the selected question; step positions are not encoded. Encode an explicit Tab 2 sequence only if ≤ 200 tosses; longer typed sequences are not put in the URL (the URL then omits Tab 2's sequence). Invalid hash values fall back to defaults silently.
 - **All teaching prose** (stage captions, per-step captions, question explanations, disagreement note, precision explanation, tooltips) lives in `src/content/text.js` as plain strings/template functions, so the author can edit wording without touching code. You draft the text; keep it short, plain, and in the lecture's notation.
 
 ---
 
 ## 9. Visual design
 
-- Consistent colour for coin state across the app: one colour for **F**, one for **B** (colour-blind-safe pair, e.g. blue vs vermillion). Posterior line navy, Viterbi path ochre (as in `docs/img/posterior-chart.png` (§0.1)). Faded/losing arrows at ~25% opacity. Define colours as CSS custom properties.
+- Consistent colour for coin state across the app: one colour for **F**, one for **B** (colour-blind-safe pair, e.g. blue vs vermillion). Posterior line navy, Viterbi path green (as in `docs/img/posterior-chart.png` (§0.1)). Faded/losing arrows at ~25% opacity. Define colours as CSS custom properties.
 - Readable at 1024–1920 px. System font stack; tabular numerals for all numbers.
 - Every interactive control is keyboard-reachable; Tab 1 and Tab 2 step controls respond to ←/→ and Space when the tab is focused.
 
@@ -501,7 +501,7 @@ More than two coin states or more than two symbols; parameter learning (Baum–W
 - [ ] "Reset to lecture defaults" restores the parameters and the Tab 1 toss sequence `TTH`, and leaves the Tab 2 sequence unchanged.
 - [ ] Tab 1 at 1440×900 (sidebar open): no page scrolling in any stage for n ≤ 3. On larger windows (e.g. 1920×1080, 2900×1400) the app scales up to fill the window height with no large empty area, still without scrolling.
 - [ ] Tab 1 with TTH: each Stage 1 step traces the filled row on the trellis (FFF first: 0.5 · 0.5 × 0.95 · 0.5 × 0.95 · 0.5 = 0.0564, matching `docs/img/path_trellis.png` (§0.1)), and clicking a filled row traces it.
-- [ ] Tab 1 with TTH: stepping through reproduces `docs/img/output-table.png` (§0.1) row by row, the question cards (`docs/img/three_questions.png`) fill 0.1389 / 0.434 (Pr(F) 0.566) / FFF one Next at a time, and after Q3 Next reads "Speeding it up →" and opens that tab on Q1.
+- [ ] Tab 1 with TTH: stepping through reproduces `docs/img/output-table.png` (§0.1) row by row, the question cards (`docs/img/three_questions.png`) fill 0.1389 / 0.434 (Pr(F) 0.566) / FFF one Next at a time, and after Q3 Next is disabled (no tab switch).
 - [ ] "Speeding it up" with TTH: Q1 reproduces α₂ = 0.164 / 0.335 and ends at 0.1389 ✓; Q2 starts with α filled, gives β₂ = 0.48 / 0.18, β₁ = 0.236 / 0.178 and posteriors 0.575 / 0.434 / 0.199 ✓; Q3 reproduces the numbers and arrow fading of `docs/img/hidden_path.png` (§0.1) and ends on F F F, 0.0564 ✓. No page scrolling at 1440×900 for n ≤ 3 at any step.
 - [ ] Tab 2 with the 20-toss example reproduces `docs/img/posterior-chart.png` (§0.1): the plotted posteriors equal §10's values, Heads hollow at tosses 2, 4, 7, 14, the Viterbi line rises at toss 8; tosses 8 and 14 shaded; the reading guide is shown above it.
 - [ ] Tab 2 at n = 5000: simulate, brush-zoom and "Show all" stay responsive.

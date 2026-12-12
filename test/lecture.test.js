@@ -43,6 +43,11 @@ describe('lecture fixture: T T H', () => {
     tab.rows.forEach((r, i) => close(r.joint, expected[i], 5e-5));
     close(tab.likelihood, 0.1389, 5e-5);
     close(posteriorByFiltering(tab, 1).posterior, 0.434, 5e-4);
+    // the Fair coin at the same toss is the complement, from the other half of the rows
+    const fair = posteriorByFiltering(tab, 1, F);
+    close(fair.posterior, 0.566, 5e-4);
+    expect(fair.rows).toEqual([0, 1, 4, 5]);
+    close(fair.posterior + posteriorByFiltering(tab, 1, B).posterior, 1, 1e-12);
     expect(argmaxRow(tab)).toBe(0);
     // factors: toss 1 uses start · emit
     expect(tab.rows[4].factors[0]).toMatchObject({ trans: 0.5, emit: 0.9, isStart: true });

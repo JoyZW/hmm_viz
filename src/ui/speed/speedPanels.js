@@ -3,13 +3,16 @@ import { speed as T, tab1 as T1 } from '../../content/text.js';
 import { sig3, fixed4, sub } from '../../hmm/format.js';
 import { F, B, STATE_LETTERS, TOSS_LETTERS } from '../../hmm/model.js';
 import { posteriorByFiltering, argmaxRow } from '../../hmm/enumerate.js';
+import { coinPickerHtml } from '../tab1/questions.js';
 
 const S = (s) => STATE_LETTERS[s];
 const st = (s) => `<span class="st st-${S(s)}">${S(s)}</span>`;
 const Q_INDEX = { lik: 0, post: 1, vit: 2 };
+// V.post holds Pr(B at each toss); Fair is its complement
+const pOf = (V, c, s) => (s === B ? V.post[c] : 1 - V.post[c]);
 
 /** The trellis values as a table: rows depend on the question, one column per toss. */
-export function renderSpeedTable(el, { q, tosses, V, d, qT }) {
+export function renderSpeedTable(el, { q, tosses, V, d, qT, qS = B }) {
   const n = tosses.length;
   const cur = (c, s, kind) => {
     if (kind === 'a' && d.phase === 'fwd') return d.curNode.c === c && d.curNode.s === s;
@@ -37,8 +40,8 @@ export function renderSpeedTable(el, { q, tosses, V, d, qT }) {
       rows.push(`<tr>${label(L('β', s), 'lab-b')}${tosses.map((_, c) => cell(d.isB(c, s) ? sig3(V.beta[c][s]) : '', `v-b ${cur(c, s, 'b') ? 'cur' : ''}`)).join('')}</tr>`);
     }
     rows.push(
-      `<tr class="post-row">${label(T.postRow)}${tosses
-        .map((_, c) => cell(d.hasPost(c) ? sig3(V.post[c]) : '', `v-p ${d.hasPost(c) ? 'filled' : ''} ${c === qT - 1 ? 'pick' : ''} ${cur(c, 0, 'post') ? 'cur' : ''}`))
+      `<tr class="post-row">${label(T.postRow(st(qS)))}${tosses
+        .map((_, c) => cell(d.hasPost(c) ? sig3(pOf(V, c, qS)) : '', `v-p ${d.hasPost(c) ? 'filled' : ''} ${c === qT - 1 ? 'pick' : ''} ${cur(c, 0, 'post') ? 'cur' : ''}`))
         .join('')}</tr>`,
     );
   }
@@ -60,11 +63,11 @@ export function renderSpeedTable(el, { q, tosses, V, d, qT }) {
 }
 
 /** The answer card for the selected question, with the brute-force check from the enumeration table. */
-export function renderSpeedCard(el, { q, tosses, V, d, qT, table }) {
+export function renderSpeedCard(el, { q, tosses, V, d, qT, qS = B, table }) {
   const n = tosses.length;
   const i = Q_INDEX[q];
   const a = document.activeElement;
-  const focusT = el.contains(a) && a.dataset.t ? a.dataset.t : null;
+  const focusSel = el.contains(a) ? (a.dataset.t ? `[data-t="${a.dataset.t}"]` : a.dataset.s ? `[data-s="${a.dataset.s}"]` : null) : null;
   const close = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
   const check = (ok, html) => `<div class="sc-check ${ok ? 'ok' : 'bad'}">${ok ? html : `✗ ${T.checkFail}`}</div>`;
 
@@ -74,10 +77,10 @@ export function renderSpeedCard(el, { q, tosses, V, d, qT, table }) {
     answer += check(close(V.L, table.likelihood), T.checkLik(fixed4(table.likelihood)));
   } else if (q === 'post' && d.hasPost(qT - 1)) {
     const c = qT - 1;
-    const p = V.post[c];
-    answer = T.aPost({ t: qT, a:sig3(V.alpha[c][B]), b: sig3(V.beta[c][B]), L: fixed4(V.L), p: sig3(p), pF: sig3(1 - p) });
-    const r = posteriorByFiltering(table, c);
-    answer += check(close(p, r.posterior), T.checkPost({ t: qT, num: fixed4(r.numerator), L: fixed4(table.likelihood) }));
+    const p = pOf(V, c, qS);
+    answer = T.aPost({ t: qT, coin: st(qS), other: st(1 - qS), a: sig3(V.alpha[c][qS]), b: sig3(V.beta[c][qS]), L: fixed4(V.L), p: sig3(p), pOther: sig3(1 - p) });
+    const r = posteriorByFiltering(table, c, qS);
+    answer += check(close(p, r.posterior), T.checkPost({ t: qT, coin: st(qS), num: fixed4(r.numerator), L: fixed4(table.likelihood) }));
   } else if (q === 'vit' && d.backtrack === n) {
     const best = table.rows[argmaxRow(table)];
     answer = T.aVit({ path: V.path.map(st).join(' '), joint: fixed4(V.joint) });
@@ -90,15 +93,16 @@ export function renderSpeedCard(el, { q, tosses, V, d, qT, table }) {
           .map((_, c) => `<button type="button" class="btn small ${qT === c + 1 ? 'active' : ''}" data-t="${c + 1}" aria-pressed="${qT === c + 1}">${c + 1}</button>`)
           .join('')}</span></span>`
       : '';
+  const coinPicker = q === 'post' ? coinPickerHtml(qS) : '';
 
   el.innerHTML = `<div class="q-head"><h2>Question ${i + 1}</h2><span class="q-sub">${T.qMethod[i]}</span></div>
     <div class="q-card active q-${q}">
       <div class="q-top">
-        <span class="q-title"><span class="q-btn as-text">${i + 1}. ${T1.questions[i]}</span>${picker}</span>
+        <span class="q-title"><span class="q-btn as-text">${i + 1}. ${T1.questions[i]}</span>${coinPicker}${picker}</span>
         <span class="q-sym">${T1.qSymbols[i]}</span>
       </div>
       <div class="sc-how">${T.how[q]}</div>
       <div class="q-ans" aria-live="polite">${answer}</div>
     </div>`;
-  if (focusT) el.querySelector(`[data-t="${focusT}"]`)?.focus();
+  if (focusSel) el.querySelector(focusSel)?.focus();
 }
